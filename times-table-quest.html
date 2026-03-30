@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Times Table Quest</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;}
+  #app{width:100%;max-width:480px;}
+  .screen{display:none;}.screen.active{display:block;}
+  .card{background:#fff;border:1px solid #e8e8e4;border-radius:16px;padding:28px 24px;margin-bottom:12px;}
+  h1{font-size:26px;font-weight:600;color:#1a1a1a;text-align:center;margin-bottom:6px;}
+  h2{font-size:20px;font-weight:600;color:#1a1a1a;text-align:center;margin-bottom:6px;}
+  .sub{font-size:14px;color:#888;text-align:center;margin-bottom:20px;}
+  input[type=text],input[type=number]{width:100%;padding:12px 16px;font-size:20px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#1a1a1a;outline:none;text-align:center;transition:border-color 0.15s;}
+  input[type=text]:focus,input[type=number]:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,0.06);}
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+  .btn{display:block;width:100%;padding:13px;font-size:15px;font-weight:500;border:1px solid #ddd;border-radius:10px;background:#fff;color:#1a1a1a;cursor:pointer;margin-top:10px;transition:background 0.1s,border-color 0.1s;}
+  .btn:hover{background:#f5f5f3;border-color:#bbb;}
+  .btn:active{transform:scale(0.98);}
+  .btn.primary{background:#1a1a1a;color:#fff;border-color:transparent;}
+  .btn.primary:hover{background:#333;}
+  .btn.primary:disabled{background:#aaa;cursor:not-allowed;}
+  .hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .hud-box{background:#f5f5f3;border-radius:10px;padding:8px 14px;text-align:center;}
+  .hud-val{font-size:18px;font-weight:600;color:#1a1a1a;}
+  .hud-lbl{font-size:11px;color:#888;margin-top:1px;}
+  .q-display{font-size:48px;font-weight:600;color:#1a1a1a;text-align:center;margin:20px 0 16px;letter-spacing:1px;}
+  .feedback{font-size:15px;font-weight:500;text-align:center;min-height:22px;margin:10px 0 4px;}
+  .feedback.good{color:#3B6D11;}.feedback.bad{color:#c0392b;}
+  .prog-wrap{height:6px;background:#eee;border-radius:99px;margin-bottom:14px;overflow:hidden;}
+  .prog-bar{height:100%;background:#3B6D11;border-radius:99px;transition:width 0.3s;}
+  .level-dots{display:flex;gap:6px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+  .dot{width:32px;height:32px;border-radius:50%;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#888;}
+  .dot.done{background:#EAF3DE;border-color:#639922;color:#3B6D11;}
+  .dot.current{background:#1a1a1a;color:#fff;border-color:transparent;}
+  .timer-wrap{position:relative;width:54px;height:54px;}
+  .timer-wrap svg{transform:rotate(-90deg);}
+  .timer-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:15px;font-weight:600;color:#1a1a1a;}
+  .lb-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0ee;}
+  .lb-row:last-child{border-bottom:none;}
+  .lb-rank{font-size:13px;font-weight:600;color:#888;width:26px;text-align:center;}
+  .lb-rank.top{color:#BA7517;}
+  .lb-name{flex:1;font-size:14px;color:#1a1a1a;font-weight:500;}
+  .lb-level{font-size:12px;padding:3px 9px;border-radius:99px;background:#EAF3DE;color:#3B6D11;font-weight:500;}
+  .lb-score{font-size:12px;color:#888;margin-left:4px;}
+  .tabs{display:flex;border:1px solid #ddd;border-radius:10px;overflow:hidden;margin-bottom:16px;}
+  .tab{flex:1;padding:9px;font-size:13px;background:#fff;border:none;cursor:pointer;color:#888;font-weight:500;}
+  .tab.active{background:#1a1a1a;color:#fff;}
+  .notice{font-size:14px;color:#888;text-align:center;padding:24px 0;}
+  .pill{display:inline-block;font-size:13px;padding:5px 14px;border-radius:99px;background:#FAEEDA;color:#854F0B;margin:8px auto;font-weight:500;}
+  .hero-lvl{font-size:56px;font-weight:700;color:#1a1a1a;text-align:center;margin:8px 0;}
+  .spinner{border:3px solid #eee;border-top:3px solid #888;border-radius:50%;width:24px;height:24px;animation:spin 0.8s linear infinite;margin:16px auto;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .err-msg{font-size:13px;color:#c0392b;text-align:center;padding:8px 0;}
+  .hint{font-size:12px;color:#aaa;text-align:center;margin-top:6px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- NAME SCREEN -->
+  <div id="s-name" class="screen active">
+    <div class="card">
+      <h1>Times Table Quest</h1>
+      <p class="sub">Enter your name or a fun nickname to play</p>
+      <input type="text" id="name-input" placeholder="e.g. MathWizard99" maxlength="20" autocomplete="off"/>
+      <div class="err-msg" id="name-err" style="display:none"></div>
+      <button class="btn primary" id="name-btn" onclick="submitName()" style="margin-top:14px;">Let's go</button>
+      <button class="btn" onclick="openLB()">View leaderboard</button>
+      <p class="hint">No account needed — just pick a nickname!</p>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div id="s-home" class="screen">
+    <div class="card">
+      <h1 id="home-title">Welcome!</h1>
+      <p class="sub" id="home-sub">Complete each level to advance</p>
+      <div class="level-dots" id="level-dots"></div>
+      <p style="font-size:13px;color:#888;text-align:center;margin-bottom:18px;">10 questions · 15 sec each · type your answer · need 8/10 to pass</p>
+      <button class="btn primary" id="start-btn" onclick="startLevel()">Start level</button>
+      <button class="btn" onclick="openLB()">Leaderboard</button>
+      <button class="btn" onclick="switchPlayer()">Switch player</button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="s-game" class="screen">
+    <div class="hud">
+      <div class="hud-box">
+        <div class="hud-val" id="hud-lvl">×1</div>
+        <div class="hud-lbl">level</div>
+      </div>
+      <div class="timer-wrap">
+        <svg width="54" height="54" viewBox="0 0 54 54">
+          <circle cx="27" cy="27" r="23" fill="none" stroke="#eee" stroke-width="4"/>
+          <circle id="t-arc" cx="27" cy="27" r="23" fill="none" stroke="#3B6D11" stroke-width="4"
+            stroke-dasharray="144.5" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <div class="timer-num" id="t-num">15</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-val" id="hud-q">1/10</div>
+        <div class="hud-lbl">question</div>
+      </div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="prog" style="width:0%"></div></div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="q-display" id="q-text">? × ? = ?</div>
+      <input type="number" id="ans-input" placeholder="Your answer" min="0" max="200" autocomplete="off"/>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <button class="btn primary" id="submit-btn" onclick="submitAnswer()">Submit answer</button>
+    <p class="hint" style="margin-top:8px;">Press Enter to submit</p>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="s-result" class="screen">
+    <div class="card" style="text-align:center;">
+      <p style="font-size:13px;color:#888;margin-bottom:4px;" id="res-lvl-label"></p>
+      <div class="hero-lvl" id="res-score"></div>
+      <p style="font-size:15px;color:#888;margin:4px 0 14px;" id="res-msg"></p>
+      <div id="res-pill"></div>
+    </div>
+    <button class="btn primary" id="res-next-btn" onclick="nextAction()"></button>
+    <button class="btn" onclick="goHome()">Back to home</button>
+  </div>
+
+  <!-- LEADERBOARD SCREEN -->
+  <div id="s-lb" class="screen">
+    <div class="card">
+      <h2>Leaderboard</h2>
+      <p class="sub" id="lb-sub" style="margin-bottom:14px;"></p>
+      <div class="tabs">
+        <button class="tab active" id="tab-all" onclick="switchTab('all')">All players</button>
+        <button class="tab" id="tab-mine" onclick="switchTab('mine')">My scores</button>
+      </div>
+      <div id="lb-content"><div class="spinner"></div></div>
+      <button class="btn" onclick="goHome()" style="margin-top:14px;">Back</button>
+    </div>
+  </div>
+
+  <!-- COMPLETE SCREEN -->
+  <div id="s-done" class="screen">
+    <div class="card" style="text-align:center;padding:36px 24px;">
+      <div style="font-size:36px;font-weight:700;color:#1a1a1a;margin-bottom:10px;">Quest Complete!</div>
+      <p style="font-size:15px;color:#888;margin-bottom:20px;" id="done-msg"></p>
+      <div class="pill">All tables mastered ×1 through ×10</div>
+      <button class="btn primary" onclick="resetProgress()" style="margin-top:24px;">Play again from ×1</button>
+      <button class="btn" onclick="openLB()" style="margin-top:8px;">View leaderboard</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy, where, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDsr2wyeZVjM_bLiOR-hmXTxCZ1TAxNA60",
+  authDomain: "times-table-quest.firebaseapp.com",
+  projectId: "times-table-quest",
+  storageBucket: "times-table-quest.firebasestorage.app",
+  messagingSenderId: "689568215462",
+  appId: "1:689568215462:web:a79a822e706f1350951f67"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+
+const CIRC = 144.5, TOTAL = 10, TIME = 15, PASS = 8;
+let player = '', level = 1, qIdx = 0, correct = 0, score = 0;
+let questions = [], timeLeft = 0, timerInt = null, answered = false, curQ = null;
+let tabMode = 'all', nextActionMode = '';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── Name ──────────────────────────────────────────────────────────
+window.submitName = function() {
+  const v = document.getElementById('name-input').value.trim();
+  const err = document.getElementById('name-err');
+  if (!v) { showErr(err, 'Please enter a name!'); return; }
+  if (v.length < 2) { showErr(err, 'Name must be at least 2 characters.'); return; }
+  err.style.display = 'none';
+  player = v;
+  loadProgress();
+  showHome();
+};
+
+function showErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') window.submitName();
+});
+
+// ── Progress (localStorage per device, level only) ────────────────
+function loadProgress() {
+  try {
+    const k = 'ttq_' + player.toLowerCase().replace(/\s+/g, '_');
+    const d = localStorage.getItem(k);
+    level = d ? (JSON.parse(d).level || 1) : 1;
+  } catch(e) { level = 1; }
+}
+
+function saveProgress() {
+  try {
+    const k = 'ttq_' + player.toLowerCase().replace(/\s+/g, '_');
+    localStorage.setItem(k, JSON.stringify({ level }));
+  } catch(e) {}
+}
+
+// ── Home ──────────────────────────────────────────────────────────
+function showHome() {
+  document.getElementById('home-title').textContent = 'Hi, ' + player + '!';
+  document.getElementById('home-sub').textContent =
+    level > 10 ? 'You have mastered all tables!' : 'Currently on level ×' + level;
+  document.getElementById('start-btn').style.display = level > 10 ? 'none' : 'block';
+  renderDots();
+  showScreen('s-home');
+}
+
+window.goHome = showHome;
+
+function renderDots() {
+  const c = document.getElementById('level-dots');
+  c.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < level ? ' done' : i === level ? ' current' : '');
+    d.textContent = '×' + i;
+    c.appendChild(d);
+  }
+}
+
+window.switchPlayer = function() {
+  clearInterval(timerInt);
+  document.getElementById('name-input').value = '';
+  showScreen('s-name');
+};
+
+// ── Game ──────────────────────────────────────────────────────────
+function makeQuestions(lvl) {
+  const pool = [];
+  for (let b = 0; b <= 10; b++) pool.push({ a: lvl, b, ans: lvl * b });
+  return pool.sort(() => Math.random() - 0.5).slice(0, TOTAL);
+}
+
+window.startLevel = function() {
+  qIdx = 0; correct = 0; score = 0;
+  questions = makeQuestions(level);
+  document.getElementById('hud-lvl').textContent = '×' + level;
+  showScreen('s-game');
+  loadQ();
+};
+
+function loadQ() {
+  answered = false;
+  curQ = questions[qIdx];
+  document.getElementById('q-text').textContent = curQ.a + ' × ' + curQ.b + ' = ?';
+  document.getElementById('hud-q').textContent = (qIdx + 1) + '/' + TOTAL;
+  document.getElementById('prog').style.width = ((qIdx / TOTAL) * 100) + '%';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  const inp = document.getElementById('ans-input');
+  inp.value = '';
+  inp.disabled = false;
+  document.getElementById('submit-btn').disabled = false;
+  setTimeout(() => { try { inp.focus(); } catch(e) {} }, 60);
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInt);
+  timeLeft = TIME;
+  updateTimer();
+  timerInt = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) { clearInterval(timerInt); if (!answered) timeUp(); }
+  }, 1000);
+}
+
+function updateTimer() {
+  const pct = timeLeft / TIME;
+  document.getElementById('t-arc').style.strokeDashoffset = CIRC * (1 - pct);
+  document.getElementById('t-num').textContent = timeLeft;
+  document.getElementById('t-arc').style.stroke =
+    timeLeft <= 5 ? '#E24B4A' : timeLeft <= 8 ? '#EF9F27' : '#3B6D11';
+}
+
+window.submitAnswer = function() {
+  if (answered) return;
+  const val = document.getElementById('ans-input').value.trim();
+  if (val === '') return;
+  clearInterval(timerInt);
+  answered = true;
+  document.getElementById('ans-input').disabled = true;
+  document.getElementById('submit-btn').disabled = true;
+  const num = parseInt(val);
+  const fb = document.getElementById('feedback');
+  if (num === curQ.ans) {
+    correct++;
+    score += Math.max(1, timeLeft);
+    fb.textContent = ['Correct!', 'Nice!', 'You got it!', 'Awesome!', 'Great job!'][Math.floor(Math.random()*5)];
+    fb.className = 'feedback good';
+  } else {
+    fb.textContent = 'The answer was ' + curQ.ans;
+    fb.className = 'feedback bad';
+  }
+  setTimeout(() => { qIdx++; qIdx >= TOTAL ? endLevel() : loadQ(); }, 900);
+};
+
+function timeUp() {
+  answered = true;
+  document.getElementById('ans-input').disabled = true;
+  document.getElementById('submit-btn').disabled = true;
+  const fb = document.getElementById('feedback');
+  fb.textContent = "Time's up! Answer: " + curQ.ans;
+  fb.className = 'feedback bad';
+  setTimeout(() => { qIdx++; qIdx >= TOTAL ? endLevel() : loadQ(); }, 1100);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('s-game').classList.contains('active'))
+    window.submitAnswer();
+});
+
+// ── End of level ──────────────────────────────────────────────────
+async function endLevel() {
+  clearInterval(timerInt);
+  const passed = correct >= PASS;
+
+  document.getElementById('res-lvl-label').textContent = 'Level ×' + level + ' result';
+  document.getElementById('res-score').textContent = correct + ' / ' + TOTAL;
+
+  const msgs = ['Keep trying!', 'Not quite — try again!', 'Good effort!', 'Well done!', 'Excellent!', 'Perfect score!'];
+  const mi = correct === 10 ? 5 : correct >= 9 ? 4 : correct >= PASS ? 3 : correct >= 4 ? 2 : correct >= 2 ? 1 : 0;
+  document.getElementById('res-msg').textContent = msgs[mi];
+
+  const pill = document.getElementById('res-pill');
+  const nb = document.getElementById('res-next-btn');
+
+  if (passed) {
+    await saveScore(level, correct, score);
+    if (level < 10) {
+      level++;
+      saveProgress();
+      pill.innerHTML = '<div class="pill">Level up! Advancing to ×' + level + '</div>';
+      nb.textContent = 'Continue to ×' + level;
+      nextActionMode = 'next';
+    } else {
+      level = 11;
+      saveProgress();
+      pill.innerHTML = '<div class="pill">All 10 levels complete!</div>';
+      nb.textContent = 'See your results';
+      nextActionMode = 'done';
+    }
+  } else {
+    pill.innerHTML = '<div style="font-size:13px;color:#888;">Need ' + PASS + '/10 to pass. You got ' + correct + '. Try again!</div>';
+    nb.textContent = 'Try again';
+    nextActionMode = 'retry';
+  }
+  showScreen('s-result');
+}
+
+window.nextAction = function() {
+  if (nextActionMode === 'done') {
+    document.getElementById('done-msg').textContent = player + ' mastered all tables — amazing work!';
+    showScreen('s-done');
+  } else {
+    window.startLevel();
+  }
+};
+
+window.resetProgress = function() { level = 1; saveProgress(); showHome(); };
+
+// ── Firebase Firestore ────────────────────────────────────────────
+async function saveScore(lvl, c, s) {
+  try {
+    await addDoc(collection(db, 'scores'), {
+      name: player,
+      nameLower: player.toLowerCase(),
+      level: lvl,
+      correct: c,
+      score: s,
+      ts: serverTimestamp()
+    });
+  } catch(e) { console.warn('Score save failed', e); }
+}
+
+async function fetchLeaderboard() {
+  try {
+    const q = query(collection(db, 'scores'), orderBy('level', 'desc'), orderBy('correct', 'desc'), orderBy('score', 'desc'));
+    const snap = await getDocs(q);
+    const all = [];
+    snap.forEach(doc => all.push(doc.data()));
+    // Best entry per player
+    const best = {};
+    all.forEach(r => {
+      const k = r.nameLower || r.name.toLowerCase();
+      if (!best[k] || r.level > best[k].level ||
+         (r.level === best[k].level && r.correct > best[k].correct) ||
+         (r.level === best[k].level && r.correct === best[k].correct && r.score > best[k].score))
+        best[k] = r;
+    });
+    return Object.values(best).sort((a, b) => b.level - a.level || b.correct - a.correct || b.score - a.score);
+  } catch(e) { console.warn('Fetch failed', e); return []; }
+}
+
+// ── Leaderboard UI ────────────────────────────────────────────────
+window.openLB = async function() {
+  tabMode = 'all';
+  document.getElementById('tab-all').classList.add('active');
+  document.getElementById('tab-mine').classList.remove('active');
+  document.getElementById('lb-sub').textContent = player ? 'Showing best score per player' : '';
+  showScreen('s-lb');
+  await renderLB();
+};
+
+window.switchTab = async function(mode) {
+  tabMode = mode;
+  document.getElementById('tab-all').classList.toggle('active', mode === 'all');
+  document.getElementById('tab-mine').classList.toggle('active', mode === 'mine');
+  await renderLB();
+};
+
+async function renderLB() {
+  const c = document.getElementById('lb-content');
+  c.innerHTML = '<div class="spinner"></div>';
+  const all = await fetchLeaderboard();
+  const rows = tabMode === 'mine'
+    ? all.filter(r => (r.nameLower || r.name.toLowerCase()) === player.toLowerCase())
+    : all.slice(0, 25);
+
+  if (!rows.length) {
+    c.innerHTML = '<div class="notice">' + (tabMode === 'mine' ? 'No scores yet — play to appear here!' : 'No scores yet. Be the first!') + '</div>';
+    return;
+  }
+
+  c.innerHTML = rows.map((r, i) => `
+    <div class="lb-row">
+      <div class="lb-rank ${i < 3 ? 'top' : ''}">${i + 1}</div>
+      <div class="lb-name">${r.name}</div>
+      <span class="lb-level">×${r.level}</span>
+      <span class="lb-score">${r.correct}/10 · ${r.score}pts</span>
+    </div>`).join('');
+}
+
+</script>
+</body>
+</html>
